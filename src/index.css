@@ -369,7 +369,8 @@
 [data-background-type="image"] .cuentas-container,
 [data-background-type="image"] .dashboard-container-bg,
 [data-background-type="image"] .courses-page,
-[data-background-type="image"] .layout-container {
+[data-background-type="image"] .layout-container,
+[data-background-type="image"] .register-container {
   background: transparent !important;
   background-image: var(--background-image) !important;
   background-size: cover !important;
@@ -899,6 +900,18 @@
   z-index: 1;
 }
 
+/* Asegurar que el Register respete la imagen de fondo */
+[data-background-type="image"] .register-container {
+  background: transparent !important;
+  background-image: var(--background-image) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+  position: relative;
+  z-index: 1;
+}
+
 /* Excepción para el modal de personalización */
 [data-background-type="image"] .personalization-overlay,
 [data-background-type="image"] .personalization-modal {
@@ -909,7 +922,8 @@
 /* Excepciones para elementos que deben estar detrás */
 [data-background-type="image"] .home-dashboard-bg,
 [data-background-type="image"] .dashboard-container-bg,
-[data-background-type="image"] .detail-page-container {
+[data-background-type="image"] .detail-page-container,
+[data-background-type="image"] .register-container {
   z-index: 0;
 }
 

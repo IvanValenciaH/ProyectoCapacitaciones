@@ -74,45 +74,72 @@ const Register = () => {
 
   if (loading) {
     return (
-      <div className="register-wrapper">
-        <div className="register-container">
-          <div className="loading">Cargando cargos disponibles...</div>
-        </div>
+      <div className="register-container">
+        <div className="loading">Cargando cargos disponibles...</div>
       </div>
     );
   }
 
   return (
-    <div className="register-wrapper">
-      <div className="register-container">
-        <h1>Regístrate</h1>
-        <form className="register-form" onSubmit={handleRegister}>
-          <label>Nombre</label>
+    <div className="register-container">
+      <div className="register-header">
+        <h1>🚀 Crear Cuenta</h1>
+        <p>Únete a nuestra plataforma de capacitaciones</p>
+      </div>
+      
+      <form className="register-form" onSubmit={handleRegister}>
+        <div className="form-group">
+          <label htmlFor="name">
+            <span className="label-icon">👤</span>
+            Nombre completo
+          </label>
           <input
+            id="name"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            placeholder="Ingresa tu nombre completo"
             required
           />
+        </div>
 
-          <label>Email</label>
+        <div className="form-group">
+          <label htmlFor="email">
+            <span className="label-icon">📧</span>
+            Correo electrónico
+          </label>
           <input
+            id="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            placeholder="ejemplo@empresa.com"
             required
           />
+        </div>
 
-          <label>Contraseña</label>
+        <div className="form-group">
+          <label htmlFor="password">
+            <span className="label-icon">🔒</span>
+            Contraseña
+          </label>
           <input
+            id="password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            placeholder="Mínimo 6 caracteres"
             required
           />
+        </div>
 
-          <label>Cargo/Departamento</label>
+        <div className="form-group">
+          <label htmlFor="cargo">
+            <span className="label-icon">🏢</span>
+            Cargo/Departamento
+          </label>
           <select 
+            id="cargo"
             value={selectedCargoId} 
             onChange={(e) => setSelectedCargoId(e.target.value)}
             required
@@ -123,10 +150,13 @@ const Register = () => {
               </option>
             ))}
           </select>
+        </div>
 
-          <button type="submit">Crear cuenta</button>
-        </form>
-      </div>
+        <button type="submit" className="btn-primary">
+          <span className="btn-icon">✨</span>
+          Crear cuenta
+        </button>
+      </form>
     </div>
   );
 };
