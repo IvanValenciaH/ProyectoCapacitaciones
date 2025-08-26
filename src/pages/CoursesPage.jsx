@@ -7,48 +7,54 @@ const CoursesPage = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("user"));
-    const token = localStorage.getItem("authToken");
-
-    if (!user || !token) {
-      alert("⚠️ Debes iniciar sesión.");
-      window.location.href = "/login";
-      return;
-    }
-
     // Redirigir a Home si el usuario acaba de iniciar sesión
     if (window.location.pathname === "/coursespage") {
       window.location.href = "/home";
       return;
     }
 
-    const rol = user.rol;
-
-    fetch(`/api/courses?rol=${encodeURIComponent(rol)}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then((res) => {
-        if (res.status === 401) {
-          alert("⚠️ Sesión expirada. Inicia sesión nuevamente.");
-          localStorage.removeItem("authToken");
-          localStorage.removeItem("user");
-          window.location.href = "/login";
-        }
-        return res.json();
-      })
-      .then((data) => {
-        if (data.success) {
-          setCourses(data.courses);
-        } else {
-          alert("Error al cargar cursos");
-        }
-      })
-      .catch((err) => {
-        console.error("Error al cargar cursos:", err);
-      });
+    loadCourses();
   }, []);
+
+
+
+  // Función para cargar cursos (refactorizada)
+  const loadCourses = async () => {
+    try {
+      const user = JSON.parse(localStorage.getItem("user"));
+      const token = localStorage.getItem("authToken");
+
+      if (!user || !token) {
+        alert("⚠️ Debes iniciar sesión.");
+        window.location.href = "/login";
+        return;
+      }
+
+      const rol = user.rol;
+      const response = await fetch(`/api/courses?rol=${encodeURIComponent(rol)}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (response.status === 401) {
+        alert("⚠️ Sesión expirada. Inicia sesión nuevamente.");
+        localStorage.removeItem("authToken");
+        localStorage.removeItem("user");
+        window.location.href = "/login";
+        return;
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        setCourses(data.courses);
+      } else {
+        alert("Error al cargar cursos");
+      }
+    } catch (err) {
+      console.error("Error al cargar cursos:", err);
+    }
+  };
 
   // Función para asegurar que la URL esté en formato embed
   const ensureEmbedUrl = (url) => {

@@ -16,6 +16,9 @@ import {
 // Importar funciones corregidas de métricas de cargos
 import { getCargoMetrics } from './cargosMetrics.js';
 
+// Importar servicio de IA para generación de preguntas
+import aiService from './aiService.js';
+
 const app = express();
 const PORT = 3001;
 const JWT_SECRET = 'tu_clave_secreta_jwt'; // En producción usar variable de entorno
@@ -216,10 +219,10 @@ app.get('/api/documents/:id/targets', verifyToken, async (req, res) => {
 
 // Configuración de la base de datos
 const dbConfig = {
-  host: 'trolley.proxy.rlwy.net',
-  port: 17594,
+  host: 'centerbeam.proxy.rlwy.net',
+  port: 22529,
   user: 'root',
-  password: 'CEgMeCUPsqySFOidbBiATJoUvEbEdEyZ',
+  password: 'EeSWeqlWTixXiKkLThtMFATmirIsSFmS',
   database: 'railway'
 };
 
@@ -1708,6 +1711,211 @@ app.get('/api/cargos/para-cursos', verifyToken, async (req, res) => {
   }
 });
 
+// ========================================
+// 🚀 RUTAS DE IA PARA GENERACIÓN DE PREGUNTAS
+// ========================================
+
+// RUTA: Generar preguntas automáticamente para un curso existente
+app.post('/api/courses/:id/generate-questions', verifyToken, async (req, res) => {
+  try {
+    // Verificar que el usuario sea admin
+    if (req.user.rol !== 'Admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Solo los administradores pueden generar preguntas con IA'
+      });
+    }
+
+    const { id } = req.params;
+    const { numQuestions = 5 } = req.body;
+
+    console.log('🤖 SOLICITUD DE GENERACIÓN DE PREGUNTAS CON IA PARA CURSO ID:', id);
+    console.log('📊 Número de preguntas solicitadas:', numQuestions);
+
+    // Generar preguntas usando IA
+    const questions = await aiService.generateQuestionsForCourse(parseInt(id));
+    
+    console.log('✅ PREGUNTAS GENERADAS CON IA:', questions.length);
+    
+    res.json({
+      success: true,
+      message: `Se generaron ${questions.length} preguntas automáticamente`,
+      questions: questions,
+      courseId: parseInt(id)
+    });
+
+  } catch (error) {
+    console.error('❌ Error generando preguntas con IA:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error generando preguntas con IA: ' + error.message
+    });
+  }
+});
+
+// RUTA: Generar preguntas personalizadas con IA
+app.post('/api/ai/generate-questions', verifyToken, async (req, res) => {
+  try {
+    // Verificar que el usuario sea admin
+    if (req.user.rol !== 'Admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Solo los administradores pueden usar el servicio de IA'
+      });
+    }
+
+    const { title, description, content, contentType, numQuestions = 5 } = req.body;
+
+    if (!title || !description) {
+      return res.status(400).json({
+        success: false,
+        message: 'Título y descripción son requeridos'
+      });
+    }
+
+    console.log('🤖 SOLICITUD DE GENERACIÓN DE PREGUNTAS PERSONALIZADAS CON IA');
+    console.log('📚 Título:', title);
+    console.log('📊 Número de preguntas solicitadas:', numQuestions);
+
+    // Preparar datos del curso
+    const courseData = {
+      title,
+      description,
+      content: content || '',
+      contentType: contentType || 'text'
+    };
+
+    // Generar preguntas usando IA
+    const questions = await aiService.generateQuestions(courseData, numQuestions);
+    
+    console.log('✅ PREGUNTAS PERSONALIZADAS GENERADAS CON IA:', questions.length);
+    
+    res.json({
+      success: true,
+      message: `Se generaron ${questions.length} preguntas personalizadas`,
+      questions: questions
+    });
+
+  } catch (error) {
+    console.error('❌ Error generando preguntas personalizadas con IA:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error generando preguntas personalizadas con IA: ' + error.message
+    });
+  }
+});
+
+// RUTA: Analizar contenido de YouTube y generar preguntas
+app.post('/api/ai/analyze-youtube', verifyToken, async (req, res) => {
+  try {
+    // Verificar que el usuario sea admin
+    if (req.user.rol !== 'Admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Solo los administradores pueden analizar videos de YouTube'
+      });
+    }
+
+    const { videoUrl, title, description, numQuestions = 5 } = req.body;
+
+    if (!videoUrl) {
+      return res.status(400).json({
+        success: false,
+        message: 'URL del video de YouTube es requerida'
+      });
+    }
+
+    console.log('📹 ANALIZANDO VIDEO DE YOUTUBE:', videoUrl);
+    console.log('📚 Título personalizado:', title || 'Auto-generado');
+    console.log('📊 Número de preguntas solicitadas:', numQuestions);
+
+    // Extraer información del video de YouTube
+    const videoData = await aiService.extractYouTubeTranscript(videoUrl);
+    
+    // Combinar con datos personalizados si se proporcionan
+    const courseData = {
+      title: title || videoData.title,
+      description: description || videoData.content,
+      content: videoData.content,
+      contentType: 'youtube'
+    };
+
+    // Generar preguntas usando IA
+    const questions = await aiService.generateQuestions(courseData, numQuestions);
+    
+    console.log('✅ PREGUNTAS GENERADAS PARA VIDEO DE YOUTUBE:', questions.length);
+    
+    res.json({
+      success: true,
+      message: `Se generaron ${questions.length} preguntas para el video de YouTube`,
+      videoInfo: videoData,
+      questions: questions
+    });
+
+  } catch (error) {
+    console.error('❌ Error analizando video de YouTube:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error analizando video de YouTube: ' + error.message
+    });
+  }
+});
+
+// RUTA: Analizar archivo y generar preguntas
+app.post('/api/ai/analyze-file', verifyToken, async (req, res) => {
+  try {
+    // Verificar que el usuario sea admin
+    if (req.user.rol !== 'Admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Solo los administradores pueden analizar archivos'
+      });
+    }
+
+    const { filePath, title, description, numQuestions = 5 } = req.body;
+
+    if (!filePath) {
+      return res.status(400).json({
+        success: false,
+        message: 'Ruta del archivo es requerida'
+      });
+    }
+
+    console.log('📄 ANALIZANDO ARCHIVO:', filePath);
+    console.log('📚 Título personalizado:', title || 'Auto-generado');
+    console.log('📊 Número de preguntas solicitadas:', numQuestions);
+
+    // Analizar contenido del archivo
+    const fileData = await aiService.analyzeFileContent(filePath);
+    
+    // Combinar con datos personalizados si se proporcionan
+    const courseData = {
+      title: title || fileData.title,
+      description: description || fileData.content,
+      content: fileData.content,
+      contentType: 'file'
+    };
+
+    // Generar preguntas usando IA
+    const questions = await aiService.generateQuestions(courseData, numQuestions);
+    
+    console.log('✅ PREGUNTAS GENERADAS PARA ARCHIVO:', questions.length);
+    
+    res.json({
+      success: true,
+      message: `Se generaron ${questions.length} preguntas para el archivo`,
+      fileInfo: fileData,
+      questions: questions
+    });
+
+  } catch (error) {
+    console.error('❌ Error analizando archivo:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error analizando archivo: ' + error.message
+    });
+  }
+});
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);

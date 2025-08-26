@@ -3,6 +3,9 @@ import "./AdminCoursesPage.css";
 import { useNavigate } from "react-router-dom";
 import { BookOpenCheck, ClipboardList, Users2, BarChart3, User } from "lucide-react";
 
+// Constantes para la API
+const API_URL = 'http://localhost:3001';
+
 const AdminCoursesPage = () => {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -19,8 +22,10 @@ const AdminCoursesPage = () => {
   const [showCourses, setShowCourses] = useState(false); // NUEVO
   const [videoFile, setVideoFile] = useState(null); // Nuevo estado para archivo
   const [useFile, setUseFile] = useState(false); // Nuevo estado para alternar entre link y archivo
+  const [loading, setLoading] = useState(false); // Estado para IA
+  const [aiStatus, setAiStatus] = useState({}); // Estado para IA
 
-  const API_URL = "/api";
+  const API_URL = "http://localhost:3001/api";
   const token = localStorage.getItem("authToken");
   const navigate = useNavigate();
 
@@ -192,6 +197,114 @@ const AdminCoursesPage = () => {
     const cp = [...questions];
     cp[qi].correctIndex = parseInt(val);
     setQuestions(cp);
+  };
+
+  // Función para generar preguntas con IA antes de crear el curso
+  const generateQuestionsForNewCourse = async () => {
+    try {
+      if (!title || !description) {
+        alert('⚠️ Primero completa el título y descripción del curso');
+        return;
+      }
+
+      setLoading(true);
+      
+      const token = localStorage.getItem("authToken");
+      const user = JSON.parse(localStorage.getItem("user"));
+      
+      if (!user || user.rol !== 'Admin') {
+        alert('⚠️ Solo los administradores pueden generar preguntas con IA');
+        return;
+      }
+
+      console.log('🤖 Generando preguntas con IA para nuevo curso:', title);
+      
+      // Preparar datos del curso para la IA
+      let courseData = {
+        title: title,
+        description: description,
+        contentType: 'text'
+      };
+
+      // Si hay video de YouTube, analizarlo
+      if (videoUrl && !useFile) {
+        try {
+          const response = await fetch(`${API_URL}/ai/analyze-youtube`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ 
+              videoUrl: videoUrl, 
+              title: title, 
+              description: description,
+              numQuestions: 5 
+            })
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            console.log('✅ Preguntas generadas con IA para video de YouTube:', data);
+            
+            // Convertir las preguntas al formato del formulario
+            const formattedQuestions = data.questions.map(q => ({
+              question: q.question,
+              options: q.options,
+              correctIndex: q.correctIndex
+            }));
+            
+            setQuestions(formattedQuestions);
+            setShowEvaluation(true);
+            alert(`🎉 Se generaron ${data.questions.length} preguntas automáticamente basándose en el video de YouTube`);
+            return;
+          }
+        } catch (error) {
+          console.error('❌ Error analizando video de YouTube:', error);
+        }
+      }
+
+      // Si es archivo o solo texto, usar el endpoint general
+      const response = await fetch(`${API_URL}/ai/generate-questions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ 
+          title: title, 
+          description: description,
+          content: useFile && videoFile ? `Archivo: ${videoFile.name}` : '',
+          contentType: useFile ? 'file' : 'text',
+          numQuestions: 5 
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log('✅ Preguntas generadas con IA:', data);
+        
+        // Convertir las preguntas al formato del formulario
+        const formattedQuestions = data.questions.map(q => ({
+          question: q.question,
+          options: q.options,
+          correctIndex: q.correctIndex
+        }));
+        
+        setQuestions(formattedQuestions);
+        setShowEvaluation(true);
+        alert(`🎉 Se generaron ${data.questions.length} preguntas automáticamente basándose en el título y descripción`);
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Error generando preguntas');
+      }
+      
+    } catch (error) {
+      console.error('❌ Error generando preguntas con IA:', error);
+      alert(`❌ Error: ${error.message}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDeleteCourse = async (id) => {
@@ -411,9 +524,63 @@ const AdminCoursesPage = () => {
           {showEvaluation ? "Ocultar Evaluación" : "Crear Evaluación"}
         </button>
 
+        {/* 🤖 Botón para generar preguntas con IA antes de crear el curso */}
+        <div style={{
+          background: 'rgba(46, 204, 113, 0.1)',
+          border: '1px solid #43e97b',
+          borderRadius: '8px',
+          padding: '1rem',
+          margin: '1rem 0',
+          textAlign: 'center'
+        }}>
+          <p style={{ 
+            color: '#43e97b', 
+            margin: '0 0 0.5rem 0', 
+            fontWeight: '600',
+            fontSize: '0.9rem'
+          }}>
+            🤖 Generación Automática de Preguntas con IA
+          </p>
+          <p style={{ 
+            color: '#fff', 
+            margin: '0', 
+            fontSize: '0.8rem',
+            opacity: 0.8
+          }}>
+            Completa el título y descripción, luego haz clic en el botón para generar preguntas automáticamente
+          </p>
+        </div>
+        
+        <button
+          type="button"
+          onClick={generateQuestionsForNewCourse}
+          disabled={loading || !title || !description}
+          className="ai-generate-btn"
+          style={{
+            background: 'var(--gradient-success)',
+            color: 'white',
+            marginTop: '1rem',
+            marginBottom: '1rem'
+          }}
+        >
+          {loading ? '🤖 Generando preguntas...' : '🤖 Generar preguntas con IA'}
+        </button>
+
         {showEvaluation && (
           <div className="evaluation-section">
-            <h3>Evaluación</h3>
+            <h3>
+              Evaluación 
+              {questions.length > 0 && (
+                <span style={{ 
+                  color: '#43e97b', 
+                  fontSize: '0.9rem', 
+                  marginLeft: '1rem',
+                  fontWeight: 'normal'
+                }}>
+                  📝 {questions.length} preguntas generadas
+                </span>
+              )}
+            </h3>
 
             <label>Intentos permitidos:</label>
             <input

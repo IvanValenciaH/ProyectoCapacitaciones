@@ -1,10 +1,10 @@
 const mysql = require('mysql2/promise');
 
 const dbConfig = {
-  host: 'trolley.proxy.rlwy.net',
-  port: 17594,
+  host: 'centerbeam.proxy.rlwy.net',
+  port: 22529,
   user: 'root',
-  password: 'CEgMeCUPsqySFOidbBiATJoUvEbEdEyZ',
+  password: 'EeSWeqlWTixXiKkLThtMFATmirIsSFmS',
   database: 'railway',
   // Configuraciones para mejorar la estabilidad de la conexión
   acquireTimeout: 60000,

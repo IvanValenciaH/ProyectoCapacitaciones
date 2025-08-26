@@ -474,3 +474,108 @@ body {
     transform: translateY(0);
   }
 }
+
+/* ========================================
+   🤖 ESTILOS PARA FUNCIONALIDADES DE IA
+   ======================================== */
+
+/* Contenedor de acciones de IA */
+.ai-actions {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Botón principal de generación de preguntas con IA */
+.ai-generate-btn {
+  background: var(--gradient-success) !important;
+  color: var(--text-white) !important;
+  font-weight: 600 !important;
+  padding: 10px 16px !important;
+  border-radius: var(--radius-small) !important;
+  border: none !important;
+  cursor: pointer !important;
+  transition: all 0.3s ease !important;
+  font-size: 0.9rem !important;
+  text-align: center !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.ai-generate-btn:hover:not(:disabled) {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4) !important;
+}
+
+.ai-generate-btn:disabled {
+  opacity: 0.7 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+}
+
+/* Estados del botón de IA */
+.ai-generate-btn.generating {
+  background: var(--gradient-warning) !important;
+  animation: pulse 1.5s infinite !important;
+}
+
+.ai-generate-btn.success {
+  background: var(--gradient-success) !important;
+  animation: success-bounce 0.6s ease-out !important;
+}
+
+.ai-generate-btn.error {
+  background: var(--gradient-danger) !important;
+  animation: error-shake 0.6s ease-out !important;
+}
+
+/* Estado de las preguntas */
+.questions-status {
+  background-color: var(--bg-card-hover);
+  color: var(--text-secondary);
+  padding: 8px 12px;
+  border-radius: var(--radius-small);
+  font-size: 0.85rem;
+  text-align: center;
+  border: 1px solid var(--border-secondary);
+  font-weight: 500;
+}
+
+/* Animaciones */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+@keyframes success-bounce {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes error-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* Responsive para botones de IA */
+@media (max-width: 480px) {
+  .ai-actions {
+    margin-top: 0.8rem;
+    padding-top: 0.8rem;
+  }
+  
+  .ai-generate-btn {
+    padding: 8px 12px !important;
+    font-size: 0.8rem !important;
+  }
+  
+  .questions-status {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+}
